@@ -1,4 +1,5 @@
 const express = require("express");
+const {CheckAdminAuth} = require("./middlewares/Auth_middleware");
 
 const app = express();
 
@@ -10,6 +11,9 @@ app.use(express.json());
 app.use("/test", (req, res) => {
   res.send("this is a testing endpoint");
 });
+
+// this middleware is only specifically for /admin route
+app.use("/admin",CheckAdminAuth);
 
 // ------------------------ MAIN ROUTES ------------------------
 app.get("/user", (req, res) => {
@@ -50,6 +54,18 @@ app.delete("/user/:id", (req, res) => {
     .json({
       message: `ok i will delete the user with the given ID : ${userID}`,
     });
+});
+
+app.get("/admin/getAllData",(req,res)=>{
+  res.send("All data sent");
+})
+
+// ------------------------ ERROR HANDLING MIDDLEWARE ------------------------
+
+app.use("/", (err, req, res, next) => {
+  if(err){
+    res.status(500).send("Something went wrong!");
+  }
 });
 
 // ------------------------ END OF FILE ------------------------
