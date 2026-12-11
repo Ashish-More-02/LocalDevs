@@ -13,11 +13,11 @@ const CheckAdminAuth = (req, res, next) => {
 };
 
 const checkJWTToken = (req, res, next) => {
-  const header = req.header.authorization;
+  const header = req.headers.authorization;
 
   if (!header) {
     return res
-      .status(400)
+      .status(401)
       .json({
         message:
           "Authorization headers not found , please send valid jwt token !",
@@ -39,8 +39,8 @@ const checkJWTToken = (req, res, next) => {
     next();
   } catch (err) {
     return res
-      .status(500)
-      .json({ message: "Valid user not found : server error while processing jwt token!" });
+      .status(401)
+      .json({ message: "Invalid or expired token, please login again!" });
     }
 };
 

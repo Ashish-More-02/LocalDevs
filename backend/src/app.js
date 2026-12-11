@@ -14,9 +14,9 @@ app.use(express.urlencoded({ extended: true }));
 
 // ------------------------ MAIN ROUTES ------------------------
 
-app.use("/api", authRouter);
+app.use("/", authRouter); // Authentication routes
 
-app.use("/api", userRouter);
+app.use("/api", userRouter); // User routes
 
 // ------------------------ ERROR HANDLING MIDDLEWARE ------------------------
 

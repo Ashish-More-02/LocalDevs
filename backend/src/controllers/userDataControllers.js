@@ -27,8 +27,7 @@ const getUserByEmail = async (req, res) => {
 
 // get all users , also check jwt
 const getAllUsers = async (req, res) => {
-  
-    // if this controller is called it means , the checkJWT found a valid token, and the user is a logged in user
+  // if this controller is called it means , the checkJWT found a valid token, and the user is a logged in user
   // now we can give data to the user
 
   try {
@@ -48,7 +47,84 @@ const getAllUsers = async (req, res) => {
   }
 };
 
+// Delete a user
+const deleteUser = async (req, res) => {
+  const userID = req.user.userID; // getting it cause the middleware have saved the userID into this from the token
+
+  if (!userID) {
+    return res
+      .status(400)
+      .json({ message: "user ID not found, got some error" });
+  }
+
+  try {
+    const userDeleted = await User.findByIdAndDelete(userID);
+
+    if(!userDeleted){
+        return res.status(404).json({message:"user not found"});
+    }
+
+    return res.status(200).json({ message: "user delete successfully" });
+  } catch (err) {
+    return res.status(500).json({
+      message:
+        "something went wrong while deleting a user , please try again! : " +
+        err.message,
+    });
+  }
+};
+
+// update a user
+const updateUser = async (req, res) => {
+  const userID = req.user.userID; // getting it cause the middleware have saved the userID into this from the token
+
+  const data = req.body.data;
+
+  // empty object {} is truthy, so also check it has at least one key
+  if (!data || Object.keys(data).length === 0) {
+    return res
+      .status(400)
+      .json({
+        message: "no data found to update , please send some data to update",
+      });
+  }
+
+  if (!userID) {
+    return res
+      .status(400)
+      .json({ message: "user ID not found, got some error" });
+  }
+
+  try {
+    const updatedUser = await User.findByIdAndUpdate(userID, data, {
+      returnDocument: "after",
+      runValidators: true,
+    }).select("-password");
+
+    if(updatedUser == null){
+        return res.status(404).json({message:"user no longer exists"})
+    }
+
+    return res
+      .status(200)
+      .json({ message: "user updates successfully ", data: updatedUser });
+  } catch (err) {
+    // schema validation failed (e.g. gender: "xyz") -> client sent bad data
+    if (err.name === "ValidationError") {
+      return res
+        .status(400)
+        .json({ message: "invalid data: " + err.message });
+    }
+
+    return res.status(500).json({
+      message: "something went wrong while updating the user " + err.message,
+    });
+  }
+};
+
 module.exports = {
   getUserByEmail,
   getAllUsers,
+  deleteUser,
+  updateUser,
 };
