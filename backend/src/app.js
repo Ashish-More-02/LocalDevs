@@ -2,6 +2,7 @@ require("dotenv").config();
 const express = require("express");
 const { connectDB } = require("./config/db.js");
 const { authRouter } = require("./routers/authRouters.js");
+const {userRouter} = require("./routers/userRouter.js");
 
 const app = express();
 
@@ -14,6 +15,8 @@ app.use(express.urlencoded({ extended: true }));
 // ------------------------ MAIN ROUTES ------------------------
 
 app.use("/api", authRouter);
+
+app.use("/api", userRouter);
 
 // ------------------------ ERROR HANDLING MIDDLEWARE ------------------------
 
