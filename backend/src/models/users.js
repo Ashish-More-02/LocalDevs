@@ -1,10 +1,18 @@
+// User schema in mongoose - all the validations in this schema is set by mongoose
+// so mongoose dosen't allow us to store anything which dosen't pass the schema checks
+// as mongodb can allow us to store anything if these validations are not there,
+// as mongodb is schema less by default.
+
 const mongoose = require("mongoose");
+const validator = require("validator");
 
 const userSchema = new mongoose.Schema(
   {
     firstName: {
       type: String,
       required: true,
+      minlength: 2,
+      maxlength: 50,
     },
     lastName: {
       type: String,
@@ -16,17 +24,58 @@ const userSchema = new mongoose.Schema(
       unique: true,
       lowercase: true,
       trim: true,
+      validate: function (email) {
+        const emailRegex = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
+        // using ^ and $ , ensure that in the entire string only a single email address is present , and not a sentence burried with email in it.
+        return emailRegex.test(email.trim());
+      },
     },
     password: {
       type: String,
       required: true,
+      validate: {
+        validator : (value)=> validator.isStrongPassword(value),
+        message: "Please enter a strong and correct password",
+      }
     },
     age: {
       type: Number,
+      min: 18,
     },
     gender: {
       type: String,
       enum: ["male", "female", "other"],
+      required: true,
+      validate: function (value) {
+        if (!["male", "female", "other"].includes(value)) {
+          throw new Error("Gender data is not valid");
+        }
+      },
+    },
+    photoUrl: {
+      type: String,
+      default: function () {
+        if (this.gender == "male") {
+          return "https://hostalitecloud.com/crb/wp-content/uploads/2025/10/dummy-user-male.jpg";
+        } else {
+          return "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_mwJNPQwLs_5JmmjeZXh6GAuU0L_SuMkj5rrrPQ8B936jrwDoCF5uXG1G&s=10";
+        }
+      },
+      validate : {
+        validator : (value)=> validator.isURL(value),
+        message: "please enter a valid photoURL only",
+      }
+    },
+    about: {
+      type: String,
+      default: "This is a default value of the user",
+    },
+    skills: {
+      type: [{ type: String, maxlength: 30 }],
+      validate: {
+        validator: (arr) => arr.length <= 20,
+        message: "You can add at most 20 skills",
+      },
     },
   },
   // timestamps: true automatically adds createdAt and updatedAt fields

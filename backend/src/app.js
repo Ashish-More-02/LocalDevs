@@ -23,7 +23,7 @@ app.use("/api", userRouter); // User routes
 // Express only calls this when an error happens (it has 4 arguments)
 app.use((err, req, res, next) => {
   console.error(err);
-  res.status(500).send("Something went wrong!");
+  res.status(500).send("Something went wrong - Error from app.js");
 });
 
 // ------------------------ END OF FILE ------------------------

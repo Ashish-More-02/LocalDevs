@@ -77,7 +77,12 @@ const deleteUser = async (req, res) => {
 // update a user
 const updateUser = async (req, res) => {
   const userID = req.user.userID; // getting it cause the middleware have saved the userID into this from the token
-
+  const allowed_updates = [
+    "photoUrl",
+    "about",
+    "gender",
+    "skills"
+  ]
   const data = req.body.data;
 
   // empty object {} is truthy, so also check it has at least one key
@@ -93,6 +98,18 @@ const updateUser = async (req, res) => {
     return res
       .status(400)
       .json({ message: "user ID not found, got some error" });
+  }
+
+  const dataArr = Object.keys(data);
+
+  const isUpdateAllowed = dataArr.every((k)=>{
+    return allowed_updates.includes(k);
+  });
+
+  if(!isUpdateAllowed){
+    return res
+      .status(400)
+      .json({ message: "Update is not allowed, for some of the fields sent" });
   }
 
   try {
@@ -117,7 +134,7 @@ const updateUser = async (req, res) => {
     }
 
     return res.status(500).json({
-      message: "something went wrong while updating the user " + err.message,
+      message: "something went wrong while updating the user => " + err.message,
     });
   }
 };
