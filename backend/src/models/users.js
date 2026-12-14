@@ -66,6 +66,11 @@ const userSchema = new mongoose.Schema(
         message: "please enter a valid photoURL only",
       }
     },
+    // ImageKit file id of the uploaded photo (empty while using the default photo).
+    // Needed to delete the old photo from ImageKit when the user changes it.
+    photoFileId: {
+      type: String,
+    },
     about: {
       type: String,
       default: "This is a default value of the user",

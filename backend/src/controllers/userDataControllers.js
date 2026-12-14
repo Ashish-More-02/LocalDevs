@@ -1,4 +1,5 @@
 const { User } = require("../models/users");
+const { uploadUserPhoto, deleteImage } = require("../config/imagekit");
 
 // get one user by email
 const getUserByEmail = async (req, res) => {
@@ -83,10 +84,21 @@ const updateUser = async (req, res) => {
     "gender",
     "skills"
   ]
-  const data = req.body.data;
+  let data = req.body.data || {};
 
-  // empty object {} is truthy, so also check it has at least one key
-  if (!data || Object.keys(data).length === 0) {
+  // multipart/form-data (photo file from the computer) sends "data" as a JSON string
+  if (typeof data === "string") {
+    try {
+      data = JSON.parse(data);
+    } catch (err) {
+      return res
+        .status(400)
+        .json({ message: "data must be valid JSON, e.g. {\"about\":\"hi\"}" });
+    }
+  }
+
+  // nothing to update: no fields (empty object {} is truthy, so check keys) and no photo file
+  if (Object.keys(data).length === 0 && !req.file) {
     return res
       .status(400)
       .json({
@@ -112,20 +124,51 @@ const updateUser = async (req, res) => {
       .json({ message: "Update is not allowed, for some of the fields sent" });
   }
 
+  // new photo (file from the computer or data.photoUrl) -> upload it to ImageKit first,
+  // then save the ImageKit url + fileId
+  let newPhoto = null;
+  let oldPhotoFileId = null;
+
   try {
+    newPhoto = await uploadUserPhoto(req.file, data.photoUrl);
+  } catch (err) {
+    return res.status(err.status || 500).json({ message: err.message });
+  }
+
+  if (newPhoto) {
+    data.photoUrl = newPhoto.url;
+    data.photoFileId = newPhoto.fileId;
+  }
+
+  try {
+    if (newPhoto) {
+      // remember the old photo, so we can delete it from ImageKit after the update
+      const oldUser = await User.findById(userID).select("photoFileId");
+      oldPhotoFileId = oldUser?.photoFileId;
+    }
+
     const updatedUser = await User.findByIdAndUpdate(userID, data, {
       returnDocument: "after",
       runValidators: true,
     }).select("-password");
 
     if(updatedUser == null){
+        await deleteImage(newPhoto?.fileId); // nobody to attach the photo to
         return res.status(404).json({message:"user no longer exists"})
+    }
+
+    // new photo saved -> the old one is not used anymore
+    if (newPhoto) {
+      await deleteImage(oldPhotoFileId);
     }
 
     return res
       .status(200)
       .json({ message: "user updates successfully ", data: updatedUser });
   } catch (err) {
+    // update failed -> remove the photo we just uploaded
+    await deleteImage(newPhoto?.fileId);
+
     // schema validation failed (e.g. gender: "xyz") -> client sent bad data
     if (err.name === "ValidationError") {
       return res
