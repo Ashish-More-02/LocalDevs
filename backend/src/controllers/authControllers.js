@@ -1,19 +1,16 @@
 const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
 const { User } = require("../models/users.js");
 const { uploadUserPhoto, deleteImage } = require("../config/imagekit.js");
+const { validateSignupData } = require("../utils/validation.js");
 
 async function signup(req, res) {
   try {
     const { firstName, lastName, email, password, age, gender, photoUrl } =
       req.body;
 
-    // check that required fields are present
-    if (!firstName || !lastName || !email || !password) {
-      return res.status(400).json({
-        message:
-          "firstName, lastName, email or password is missing, please send all data",
-      });
-    }
+    // validate signup data
+    validateSignupData(req);
 
     const existingUser = await User.findOne({ email: email });
 
@@ -62,6 +59,59 @@ async function signup(req, res) {
   }
 }
 
+async function signin(req, res) {
+  try {
+    const { email, password } = req.body;
+
+    // empty check
+    if (!email || !password) {
+      throw new Error("Email or Password missing, please send both data");
+    }
+
+    // find the user email
+    const userData = await User.findOne({ email: email });
+
+    // user email not present
+    if (!userData) {
+      throw new Error("Email is not present , please try signup first");
+    }
+
+    // check password
+    const pass = await bcrypt.compare(password, userData.password);
+
+    if (!pass) {
+      throw new Error("Incorrect password , please try again.");
+    }
+
+    // create JWT token for user - a ticket to access all our protected APIs for 3 days.
+    const token = jwt.sign(
+      {
+        userID: userData._id,
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: "72h" },
+    );
+
+    if (!token) {
+      throw new Error("Error generating a JWT token!");
+    }
+
+    // finally send the values to frontend now
+    return res
+      .status(200)
+      .cookie("token", token, {
+        httpOnly: true, // JS on the page can't read it (blocks XSS token theft)
+        secure: process.env.NODE_ENV === "production", // HTTPS only in prod
+        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+        maxAge: 72 * 60 * 60 * 1000, // 72h, same as the JWT expiry (in ms)
+      })
+      .json({ message: "SignIn successful!"});
+  
+  } catch (err) {
+    return res.json(400).json({ message: `Error logging in : ${err.message}` });
+  }
+}
+
 // Note: older way of saving data (kept for learning reference, not used)
 async function oldMethodToSaveData(userObj) {
   // create a new instance of the User model
@@ -75,4 +125,5 @@ async function oldMethodToSaveData(userObj) {
 
 module.exports = {
   signup,
+  signin
 };

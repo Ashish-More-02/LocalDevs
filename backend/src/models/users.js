@@ -3,6 +3,7 @@
 // as mongodb can allow us to store anything if these validations are not there,
 // as mongodb is schema less by default.
 
+const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
 const validator = require("validator");
 
@@ -48,7 +49,7 @@ const userSchema = new mongoose.Schema(
       required: true,
       validate: function (value) {
         if (!["male", "female", "other"].includes(value)) {
-          throw new Error("Gender data is not valid");
+          throw new Error("Gender data is not valid a message from user model");
         }
       },
     },
@@ -86,6 +87,18 @@ const userSchema = new mongoose.Schema(
   // timestamps: true automatically adds createdAt and updatedAt fields
   { timestamps: true },
 );
+
+// helper method that we can call on instance of User model 
+// do not use arrow function here cause they don't have their own 'this' binding
+userSchema.method.getJWT = async function(){
+  const user = this;
+
+  const token = await jwt.sign({_id:user._id}, process.env.JWT_SECRET, {
+    expiresIn: "72h"
+  });
+
+  return token;
+}
 
 const User = mongoose.model("User", userSchema);
 

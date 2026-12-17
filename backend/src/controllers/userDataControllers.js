@@ -182,9 +182,39 @@ const updateUser = async (req, res) => {
   }
 };
 
+// get user profil info 
+const getProfileData = async(req,res)=>{
+  const {userID} = req.user;
+
+  if (!userID) {
+    return res
+      .status(400)
+      .json({ message: "user ID not found, got some error" });
+  }
+
+  const userData = await User.findOne({_id:userID});
+
+  if(!userData){
+    return res.status(404).json({message:"user data not found"});
+  }
+
+  return res.status(200).json({message:"user profile data found", data:{
+    firstName: userData.firstName,
+    lastName: userData.lastName,
+    email: userData.email,
+    age: userData.age? userData.age : null,
+    gender: userData.gender,
+    photoUrl: userData.photoUrl ?? null,
+    about : userData.about ?? null,
+    skills : userData.skills ?? null,
+  }})
+
+}
+
 module.exports = {
   getUserByEmail,
   getAllUsers,
   deleteUser,
   updateUser,
+  getProfileData
 };
