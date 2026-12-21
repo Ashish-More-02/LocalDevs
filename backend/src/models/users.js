@@ -42,6 +42,7 @@ const userSchema = new mongoose.Schema(
     age: {
       type: Number,
       min: 18,
+      required: true
     },
     gender: {
       type: String,
@@ -90,10 +91,10 @@ const userSchema = new mongoose.Schema(
 
 // helper method that we can call on instance of User model 
 // do not use arrow function here cause they don't have their own 'this' binding
-userSchema.method.getJWT = async function(){
+userSchema.methods.getJWT = async function(){
   const user = this;
 
-  const token = await jwt.sign({_id:user._id}, process.env.JWT_SECRET, {
+  const token = await jwt.sign({userID: user._id}, process.env.JWT_SECRET, {
     expiresIn: "72h"
   });
 

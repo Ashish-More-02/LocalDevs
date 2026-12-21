@@ -1,13 +1,13 @@
 const validator = require("validator");
 
 function validateSignupData(req) {
-  const { firstName, lastName, email, password } = req.body;
+  const { firstName, lastName, email, password ,age} = req.body;
 
   try {
     // check that required fields are present
-    if (!firstName || !lastName || !email || !password) {
+    if (!firstName || !lastName || !email || !password || !age) {
       throw new Error(
-        "firstName, lastName, email or password is missing, please send all required data",
+        "firstName, lastName, email, password or age is missing, please send all required data",
       );
     }
     // check email

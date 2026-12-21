@@ -32,7 +32,7 @@ const getAllUsers = async (req, res) => {
   // now we can give data to the user
 
   try {
-    let allUsersData = await User.find({}).exec();
+    let allUsersData = await User.find({}).select("-password").exec();
 
     if (!allUsersData) {
       return res.status(500).json({ message: "All Users Data not found!" });
@@ -59,13 +59,26 @@ const deleteUser = async (req, res) => {
   }
 
   try {
+    // check user
     const userDeleted = await User.findByIdAndDelete(userID);
 
-    if(!userDeleted){
-        return res.status(404).json({message:"user not found"});
+    if (!userDeleted) {
+      return res.status(404).json({ message: "user not found" });
     }
 
-    return res.status(200).json({ message: "user delete successfully" });
+    // delete image from imageKit (after the user is deleted)
+    await deleteImage(userDeleted.photoFileId);
+
+    // clear cookie and send response to user
+    return res
+      .status(200)
+      .clearCookie("token", {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production", // returns true or false
+        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+      })
+      .json({ message: "user delete successfully" });
+
   } catch (err) {
     return res.status(500).json({
       message:

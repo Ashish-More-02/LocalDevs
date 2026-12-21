@@ -1,5 +1,6 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const validator = require("validator");
 const { User } = require("../models/users.js");
 const { uploadUserPhoto, deleteImage } = require("../config/imagekit.js");
 const { validateSignupData } = require("../utils/validation.js");
@@ -40,7 +41,7 @@ async function signup(req, res) {
         lastName: lastName,
         email: email,
         password: hashedPassword,
-        age: age ? age : -1,
+        age: age,
         gender: gender,
         // only set when a photo was uploaded, so the schema default still works
         ...(photo && { photoUrl: photo.url, photoFileId: photo.fileId }),
@@ -108,8 +109,78 @@ async function signin(req, res) {
       .json({ message: "SignIn successful!"});
   
   } catch (err) {
-    return res.json(400).json({ message: `Error logging in : ${err.message}` });
+    return res.status(400).json({ message: `Error logging in : ${err.message}` });
   }
+}
+
+function logout(req, res) {
+  // for clearning the jwt token set inside the cookie we , can use the method clearCookie(name, options)
+  // we have to give the same options as passed while creating the cookie, but without maxAge
+  return res
+    .status(200)
+    .clearCookie("token", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production", // returns true or false
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    })
+    .json({ message: "logout successful" });
+}
+
+async function updatePassword(req, res) {
+  // logic -> user can update the existing password , we consider the user as signin
+  const userID = req.user.userID;
+  const { currentPass, newPass } = req.body;
+
+  if (!currentPass || !newPass) {
+    return res
+      .status(400)
+      .json({
+        message: "Please provide both current password and new password",
+      });
+  }
+
+  // find the user
+  const userData = await User.findOne({ _id: userID });
+
+  if (!userData) {
+    return res.status(404).json({ message: "User data not found!" });
+  }
+
+  // check the current password
+  const isCurrentPassCorrect = await bcrypt.compare(currentPass, userData.password);
+
+  if (!isCurrentPassCorrect) {
+    return res.status(401).json({ message: "Current password is incorrect" });
+  }
+
+  // check strength of new password
+  if (!validator.isStrongPassword(newPass)) {
+    return res
+      .status(400)
+      .json({ message: "New password is not strong enough" });
+  }
+
+  const newHashedPass = await bcrypt.hash(newPass, 10);
+
+  // update the userPassword now
+
+  const updatedUserData = await User.findByIdAndUpdate(
+    { _id: userID },
+    {
+      password: newHashedPass,
+    },
+    {
+      returnDocument: "after",
+    },
+  );
+
+  if (!updatedUserData) {
+    return res
+      .status(404)
+      .json({ message: "User update failed , please try again." });
+  }
+
+  return res.status(200).json({ message: "User password updated successfully!" });
 }
 
 // Note: older way of saving data (kept for learning reference, not used)
@@ -125,5 +196,7 @@ async function oldMethodToSaveData(userObj) {
 
 module.exports = {
   signup,
-  signin
+  signin,
+  logout,
+  updatePassword
 };

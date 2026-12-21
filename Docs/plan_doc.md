@@ -52,13 +52,29 @@
     - `PATCH` : only update some part of the object
     - `DELETE` : delete the object 
 
-1. `POST/ Signup API` : to create a account 
-2. `POST / login` : to login into the account 
-3. `POST / profile` : to send profile data and save to DB
-4. `GET / getProfileData` : to fetch the profile data of the user
-5. `PATCH / updateProfileData` : to update the profile data of the user 
-6. `DELETE / deleteProfile` : delete the profile data of the user 
-7. `POST / sendRequest` : to send request to other people
-8. `POST/ reviewRequest` : to review request from other people 
-9. `GET/ requests` : to get all the sent requests 
-10. `GET/ connections` : to get all connections for the user 
+> ✅ = already built
+
+#### 🔐 Auth APIs (`authRouter`, mounted at `/`)
+1. ✅ `POST /signup` : create an account (optional profile photo upload)
+2. ✅ `POST /signin` : log in to the account, sets a JWT cookie
+3. ✅ `POST /logout` : log out of the account
+4. ✅ `PATCH /updatepassword` : update the user password
+
+#### 👤 Profile APIs (`userRouter`, mounted at `/api`)
+5. ✅ `GET /api/profile` : fetch the profile data of the logged-in user
+6. ✅ `PATCH /api/updateuser` : update the profile data of the user (optional new photo)
+7. ✅ `DELETE /api/deleteuser` : delete the profile of the user
+8. ✅ `POST /api/getoneuser` : get one user by email
+9. ✅ `POST /api/getallusers` : get all users
+
+#### 🤝 Connection request APIs (`connectionRequestRouter`)
+10. `POST /request/send/interested/:userId` : right swipe, we like the user profile
+11. `POST /request/send/ignored/:userId` : left swipe, we don't like the user profile
+12. `POST /request/review/accepted/:requestId` : accept a received request
+13. `POST /request/review/rejected/:requestId` : reject a received request
+
+#### 📋 User feed and connection APIs
+14. `GET /requests/sent` : get all the requests we have sent
+15. `GET /requests/received` : get all the requests we have received
+16. `GET /connections` : get all connections (matches) of the user
+17. `GET /feed` : main API to get other users to show, in batches of a set size
